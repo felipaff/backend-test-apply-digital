@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: hn_db
+    environment:
+      POSTGRES_DB: hn
+      POSTGRES_USER: hn
+      POSTGRES_PASSWORD: hn
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hn -d hn"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ${APP_NAME}
+    env_file:
+      - .env
+    environment:
+      # Spring leerá estas variables (relaxed binding)
+      SPRING_DATASOURCE_URL: ${DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      APP_SECURITY_JWT_SECRET_BASE64: ${APP_SECURITY_JWT_SECRET_BASE64}
+      ALGOLIA_BASE_URL: ${ALGOLIA_BASE_URL}
+      SERVER_PORT: ${PORT}
+      # (opcional) perfil
+      # SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT}:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

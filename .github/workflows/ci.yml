@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop, 'release/*', 'hotfix/*', 'feature/*' ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-test-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Maven Validate + Tests with Coverage
+        run: mvn -B -q -DskipITs test
+
+      - name: Fail if coverage < 30%
+        run: |
+          LINE=$(grep -m1 -oP '(?<=<counter type="INSTRUCTION" missed=")\d+(?:" covered=")\d+' target/site/jacoco/jacoco.xml || true)
+          if [ -z "$LINE" ]; then
+            echo "jacoco.xml not found; ensure jacoco plugin is configured"; exit 1
+          fi
+          MISSED=$(echo "$LINE" | cut -d'"' -f1)
+          COVERED=$(echo "$LINE" | cut -d'"' -f3)
+          TOTAL=$((MISSED + COVERED))
+          PCT=$(( 100 * COVERED / TOTAL ))
+          echo "Coverage: ${PCT}%"
+          if [ "$PCT" -lt 30 ]; then
+            echo "Coverage below required threshold (30%)."; exit 1
+          fi
+
+      - name: Build Docker image
+        run: |
+          docker build -t hnjavademo:ci .
+
+  conventional-commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: wagoid/commitlint-github-action@v6

@@ -1,0 +1,63 @@
+app:
+  security:
+    jwt:
+      # Usa una clave segura; aquí va en Base64 (ejemplo solamente)
+      secret-base64: "c3VwZXItc2VjcmV0LWxvbmctc3VwZXItc2VjcmV0"
+      issuer: "hnjava"
+      audience: "api"
+      expiration-seconds: 3600
+  cors:
+    allowed-origins:
+      - "http://localhost:3000"
+      - "http://127.0.0.1:3000"
+    allowed-methods: [ "GET", "POST", "DELETE", "PUT", "PATCH", "OPTIONS" ]
+    allowed-headers: [ "Authorization", "Content-Type", "Accept" ]
+    allow-credentials: true
+    max-age-seconds: 3600
+
+spring:
+  security:
+    filter:
+      dispatcher-types: async, error, request
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/hn}
+    username: ${DB_USERNAME:hn}
+    password: ${DB_PASSWORD:hn}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+    jpa:
+      hibernate:
+        ddl-auto: validate   # usamos Flyway para el esquema
+      open-in-view: false
+      properties:
+        hibernate:
+          format_sql: true
+          jdbc.lob.non_contextual_creation: true
+    flyway:
+      enabled: true
+      locations: classpath:db/migration
+      baseline-on-migrate: true
+
+# springdoc (Swagger UI en /swagger-ui/index.html y docs en /v3/api-docs)
+
+# ALGOLIA + WebClient
+algolia:
+  base-url: "https://hn.algolia.com/api/v1"
+  connect-timeout-millis: 3000
+  read-timeout-millis: 5000
+  write-timeout-millis: 5000
+  response-timeout-millis: 8000
+  max-in-memory-size-bytes: 2097152
+
+logging:
+  level:
+    org.hibernate.SQL: warn
+    org.hibernate.type.descriptor.sql: warn
+
+springdoc:
+  swagger-ui:
+    path: /api/docs
+  api-docs:
+    path: /v3/api-docs
